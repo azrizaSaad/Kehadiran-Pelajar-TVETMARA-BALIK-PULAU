@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Sistem Kehadiran KKTM BP</title>
     
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#E11D48">
+    <meta property="og:title" content="Sistem Kehadiran KKTM Balik Pulau">
+    <meta property="og:description" content="Aplikasi Pintar Imbasan Kad Matrik Pelajar untuk Pensyarah KKTM Balik Pulau.">
+    <meta property="og:image" content="https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png">
+
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -14,32 +21,33 @@
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
         
-        :root { --primary: #E11D48; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-        
-        .glass-card {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
+        .bg-fixed-custom {
+            background-image: url('https://i.postimg.cc/fLcjXFwZ/Gemini-Generated-Image-77uy7w77uy7w77uy.png');
+            background-attachment: fixed;
+            background-position: center;
+            background-size: cover;
         }
 
-        @keyframes scan-line {
-            0% { top: 0; opacity: 0; }
-            50% { opacity: 1; }
-            100% { top: 100%; opacity: 0; }
+        @keyframes scan-line { 
+            0% { top: 0; } 
+            100% { top: 100%; } 
         }
-        .scan-anim { animation: scan-line 2.5s ease-in-out infinite; }
+        .animate-scan-line { animation: scan-line 2.5s ease-in-out infinite; }
         
-        #reader video { border-radius: 1.5rem; object-fit: cover; }
+        #reader video { border-radius: 1rem; object-fit: cover; }
         #reader { border: none !important; }
+
+        .backdrop-blur-xl { backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+        .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen">
+<body class="bg-slate-100 bg-fixed-custom">
     <div id="root"></div>
 
     <script type="text/babel">
@@ -59,6 +67,7 @@
         // Initialize Firebase
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
+        const auth = firebase.auth();
 
         // Helper untuk Ikon Lucide
         const Icon = ({ name, size = 20, className = "" }) => {
@@ -70,76 +79,89 @@
             const [view, setView] = useState('scan');
             const [isScanning, setIsScanning] = useState(false);
             const [showConfig, setShowConfig] = useState(false);
+            const [showHelp, setShowHelp] = useState(false);
             const [attendance, setAttendance] = useState([]);
             const [status, setStatus] = useState({ type: '', msg: '', details: '' });
             const [manualId, setManualId] = useState('');
-            const html5QrCode = useRef(null);
+            const [manualName, setManualName] = useState('');
+            const [user, setUser] = useState(null);
 
-            // Data Pensyarah (Disimpan dalam LocalStorage untuk kekal)
-            const [lecturerInfo, setLecturerInfo] = useState(() => {
-                const saved = localStorage.getItem('lecturer_settings');
-                return saved ? JSON.parse(saved) : {
-                    name: 'SILA SET NAMA',
-                    kelas: 'DAN 1A',
-                    program: 'DIPLOMA TEKNOLOGI KEJURUTERAAN MEKATRONIK',
-                    date: new Date().toISOString().split('T')[0],
-                    studentDB: '', // Format: ID NAMA
-                    photo: 'https://ui-avatars.com/api/?name=User&background=E11D48&color=fff'
-                };
+            const html5QrCode = useRef(null);
+            const fileInputRef = useRef(null);
+
+            const [lecturerInfo, setLecturerInfo] = useState({
+                name: 'SILA TETAPKAN NAMA',
+                photo: 'https://ui-avatars.com/api/?name=P&background=000&color=fff',
+                date: new Date().toISOString().split('T')[0],
+                time: '08:00',
+                endTime: '10:00',
+                session: 'Jan - Jun 2026',
+                kelas: 'DAN 1A',
+                program: 'DIPLOMA TEKNOLOGI KEJURUTERAAN MEKATRONIK',
+                studentDB: ''
             });
 
-            // Sync dengan Firestore secara Real-time
+            const lecturerNames = ["Mohd Saiful Hazam bin Majid", "Dr. Azri Bin Azman", "Zariwani Bt. Zakaria", "Azriza Bt. Saad"];
+            const classList = ["DAN 1A", "DAN 2A", "DGG 4A", "DPN 1A", "DMK 1A", "DRP 1A"];
+
+            // Auth & Load Data
             useEffect(() => {
-                const unsubscribe = db.collection('kehadiran_kktmbp')
+                auth.signInAnonymously().then(cred => setUser(cred.user));
+                const saved = localStorage.getItem('tvet_attendance_settings');
+                if (saved) setLecturerInfo(JSON.parse(saved));
+            }, []);
+
+            // Firestore Sync
+            useEffect(() => {
+                if (!lecturerInfo.name) return;
+                const unsubscribe = db.collection('attendance')
                     .where('lecturer', '==', lecturerInfo.name)
+                    .where('kelas', '==', lecturerInfo.kelas)
                     .where('sessionDate', '==', lecturerInfo.date)
-                    .orderBy('timestamp', 'desc')
-                    .onSnapshot(snapshot => {
-                        const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                        setAttendance(docs);
-                    }, err => console.log("Firestore Error:", err));
+                    .onSnapshot(snap => {
+                        const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        setAttendance(data.sort((a,b) => b.timestamp - a.timestamp));
+                    });
                 return () => unsubscribe();
-            }, [lecturerInfo.name, lecturerInfo.date]);
+            }, [lecturerInfo]);
 
-            const submitAttendance = async (rawId, manualName = "") => {
-                const id = rawId.trim().toUpperCase();
-                if (!id) return;
+            const submitAttendance = async (id, studentName = '') => {
+                const matrixId = id.trim().toUpperCase();
+                if (!matrixId) return;
 
-                // 1. Cari Nama Pelajar dalam Student Database
-                let finalName = manualName.toUpperCase();
+                // Identifikasi Nama dari Database
+                let finalName = studentName.toUpperCase();
                 if (!finalName && lecturerInfo.studentDB) {
                     const lines = lecturerInfo.studentDB.split('\n');
                     for (let line of lines) {
                         const parts = line.trim().split(/\s+/);
-                        if (parts[0] === id) {
-                            finalName = parts.slice(1).join(' ');
+                        if (parts[0] === matrixId) {
+                            finalName = parts.slice(1).join(' ').trim().toUpperCase();
                             break;
                         }
                     }
                 }
 
-                // 2. Semak Duplicate
-                if (attendance.find(a => a.matrixId === id)) {
-                    setStatus({ type: 'error', msg: finalName || id, details: 'SUDAH DIREKODKAN' });
+                if (attendance.find(a => a.matrixId === matrixId)) {
+                    setStatus({ type: 'error', msg: finalName || matrixId, details: 'REKOD SUDAH WUJUD' });
                     return;
                 }
 
                 try {
-                    await db.collection('kehadiran_kktmbp').add({
-                        matrixId: id,
-                        studentName: finalName || "TIDAK DIKENALI",
+                    await db.collection('attendance').add({
+                        matrixId,
+                        studentName: finalName || "IDENTITI TIDAK DIKENALI",
                         lecturer: lecturerInfo.name,
                         kelas: lecturerInfo.kelas,
                         program: lecturerInfo.program,
                         sessionDate: lecturerInfo.date,
                         timestamp: firebase.firestore.FieldValue.serverTimestamp()
                     });
-
-                    setStatus({ type: 'success', msg: finalName || id, details: 'KEHADIRAN BERJAYA' });
-                    setManualId('');
+                    setStatus({ type: 'success', msg: finalName || matrixId, details: `NO MATRIK: ${matrixId}` });
+                    setManualId(''); setManualName('');
                     new Audio('https://www.soundjay.com/buttons/sounds/button-09.mp3').play().catch(()=>{});
                 } catch (e) {
-                    setStatus({ type: 'error', msg: 'DATABASE ERROR', details: 'Sila semak Rules Firestore' });
+                    setStatus({ type: 'error', msg: 'Ralat Pangkalan Data' });
                 }
             };
 
@@ -163,130 +185,151 @@
                 }
             };
 
-            return (
-                <div className="max-w-md mx-auto min-h-screen pb-32 relative bg-slate-50 shadow-2xl overflow-x-hidden">
-                    
-                    {/* Header */}
-                    <header className="glass-card sticky top-0 z-50 p-4 flex justify-between items-center border-b border-white/50">
-                        <img src="https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png" className="h-10" />
-                        <button onClick={() => setShowConfig(!showConfig)} className="p-2 bg-white rounded-full shadow-sm">
-                            <Icon name="settings" className="text-slate-700" />
-                        </button>
-                    </header>
+            const downloadCSV = () => {
+                const header = "No. Matriks,Nama Pelajar,Kelas,Tarikh\n";
+                const rows = attendance.map(a => `${a.matrixId},${a.studentName},${a.kelas},${a.sessionDate}`).join('\n');
+                const blob = new Blob([header + rows], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Kehadiran_${lecturerInfo.kelas}.csv`;
+                a.click();
+            };
 
-                    {/* Notifikasi */}
+            return (
+                <div className="min-h-screen relative pb-32">
+                    <div className="fixed inset-0 bg-slate-900/20 pointer-events-none z-0"></div>
+
+                    {/* NOTIFIKASI FLOATING */}
                     {status.msg && (
-                        <div className="fixed top-20 inset-x-4 z-[100] animate-in slide-in-from-top duration-300">
-                            <div className={`p-4 rounded-2xl shadow-2xl flex items-center gap-4 ${status.type === 'success' ? 'bg-[#E11D48] text-white' : 'bg-white border-2 border-[#E11D48] text-[#E11D48]'}`}>
-                                <Icon name={status.type === 'success' ? 'check-circle' : 'alert-circle'} />
-                                <div className="flex-1">
-                                    <p className="font-extrabold text-sm uppercase truncate">{status.msg}</p>
-                                    <p className="text-[10px] font-bold opacity-80 uppercase">{status.details}</p>
+                        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[150] w-[92%] max-w-md animate-bounce">
+                            <div className={`p-5 rounded-2xl shadow-2xl border-2 flex items-center gap-4 backdrop-blur-xl ${
+                                status.type === 'success' ? 'bg-[#E11D48] border-white text-white' : 'bg-white border-[#E11D48] text-[#E11D48]'
+                            }`}>
+                                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center shrink-0">
+                                    <Icon name={status.type === 'success' ? 'check-circle-2' : 'alert-triangle'} size={28} />
                                 </div>
-                                <button onClick={() => setStatus({msg:''})}><Icon name="x" size={16}/></button>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-black uppercase truncate">{status.msg}</p>
+                                    <p className="text-[10px] font-bold uppercase opacity-80">{status.details}</p>
+                                </div>
+                                <button onClick={() => setStatus({msg:''})}><Icon name="x-circle" /></button>
                             </div>
                         </div>
                     )}
 
-                    <main className="p-4 space-y-6">
-                        
-                        {/* Profile Card */}
-                        <div className="glass-card rounded-[2rem] p-5 shadow-xl relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-full h-1.5 bg-[#E11D48]"></div>
-                            <div className="flex items-center gap-4">
-                                <img src={lecturerInfo.photo} className="w-16 h-16 rounded-full border-4 border-white shadow-lg object-cover" />
-                                <div className="min-w-0">
-                                    <h2 className="font-extrabold text-slate-900 leading-tight uppercase truncate">{lecturerInfo.name}</h2>
-                                    <div className="flex gap-2 mt-2">
-                                        <span className="text-[9px] font-black bg-black text-white px-2 py-1 rounded-md">{lecturerInfo.kelas}</span>
-                                        <span className="text-[9px] font-black bg-slate-200 text-slate-600 px-2 py-1 rounded-md">{lecturerInfo.date}</span>
+                    {/* HEADER */}
+                    <header className="bg-white/80 backdrop-blur-xl shadow-sm sticky top-0 z-50 border-b border-white/40">
+                        <div className="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
+                            <img src="https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png" className="h-9 sm:h-12" />
+                            <div className="flex items-center gap-1">
+                                <button onClick={() => setShowHelp(true)} className="p-2"><Icon name="help-circle" /></button>
+                                <button onClick={() => setShowConfig(!showConfig)} className="p-2"><Icon name="settings" /></button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-3xl mx-auto p-4 sm:p-6 space-y-5 relative z-10">
+                        {/* PROFIL KAD */}
+                        <section className="bg-white/85 backdrop-blur-md shadow-xl border border-white/50 rounded-2xl overflow-hidden relative">
+                            <div className="h-1.5 w-full bg-[#E11D48]"></div>
+                            <div className="p-4 sm:p-5 flex items-center gap-4">
+                                <img src={lecturerInfo.photo} className="w-14 h-14 rounded-full border-2 border-white object-cover shadow-md" />
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="font-black text-black text-base sm:text-lg truncate uppercase">{lecturerInfo.name}</h3>
+                                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span className="text-[9px] font-bold bg-black text-white px-2 py-1 rounded-md uppercase">{lecturerInfo.session}</span>
+                                        <span className="text-[9px] font-bold bg-white text-black px-2 py-1 rounded-md border border-black/10 uppercase">{lecturerInfo.kelas}</span>
+                                        <span className="text-[9px] font-semibold bg-white/60 px-2 py-1 rounded-md border border-white/50">{lecturerInfo.date}</span>
                                     </div>
+                                    <p className="text-[8px] font-black text-[#E11D48] mt-1 uppercase opacity-80">{lecturerInfo.program}</p>
                                 </div>
                             </div>
 
                             {showConfig && (
-                                <div className="mt-5 pt-5 border-t border-slate-200 space-y-4 animate-in slide-in-from-top">
-                                    <div>
-                                        <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama & Database</label>
-                                        <input type="text" placeholder="Nama Pensyarah" className="w-full p-3 rounded-xl border mt-1 text-sm font-bold" value={lecturerInfo.name} onChange={e => setLecturerInfo({...lecturerInfo, name: e.target.value})} />
-                                        <textarea placeholder="Paste Senarai: ID[space]NAMA" className="w-full p-3 rounded-xl border mt-2 text-[10px] font-mono h-32" value={lecturerInfo.studentDB} onChange={e => setLecturerInfo({...lecturerInfo, studentDB: e.target.value})} />
-                                    </div>
-                                    <button onClick={() => {localStorage.setItem('lecturer_settings', JSON.stringify(lecturerInfo)); setShowConfig(false)}} className="w-full bg-black text-white py-3 rounded-xl font-black uppercase text-xs">Simpan Tetapan</button>
+                                <div className="p-4 border-t border-slate-200/50 bg-white/50 space-y-4">
+                                    <select value={lecturerInfo.name} onChange={e => setLecturerInfo({...lecturerInfo, name: e.target.value})} className="w-full p-3 rounded-xl border text-xs font-bold uppercase">
+                                        {lecturerNames.map(n => <option key={n} value={n}>{n}</option>)}
+                                    </select>
+                                    <select value={lecturerInfo.kelas} onChange={e => setLecturerInfo({...lecturerInfo, kelas: e.target.value})} className="w-full p-3 rounded-xl border text-xs font-bold">
+                                        {classList.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                    <textarea value={lecturerInfo.studentDB} onChange={e => setLecturerInfo({...lecturerInfo, studentDB: e.target.value})} placeholder="333591 MUHAMMAD..." className="w-full h-24 p-3 rounded-xl border text-xs font-mono" />
+                                    <button onClick={() => {localStorage.setItem('tvet_attendance_settings', JSON.stringify(lecturerInfo)); setShowConfig(false)}} className="w-full py-3 bg-black text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg">Simpan Tetapan</button>
                                 </div>
                             )}
-                        </div>
+                        </section>
 
                         {view === 'scan' ? (
-                            <div className="space-y-6">
-                                {/* Scanner */}
-                                <div className="glass-card p-3 rounded-[2.5rem] shadow-2xl flex flex-col items-center">
-                                    <div className="relative w-full aspect-square bg-slate-900 rounded-[2rem] overflow-hidden border-4 border-white shadow-inner">
+                            <div className="space-y-5">
+                                <div className="bg-white/85 backdrop-blur-md rounded-2xl p-3 shadow-xl flex flex-col items-center">
+                                    <div className="relative w-full aspect-square max-w-[320px] bg-slate-100 rounded-2xl overflow-hidden border-4 border-white shadow-inner flex items-center justify-center">
                                         <div id="reader" className="w-full h-full"></div>
                                         {!isScanning && (
-                                            <div className="absolute inset-0 flex flex-col items-center justify-center text-white/20">
-                                                <Icon name="qr-code" size={100} />
-                                                <p className="text-[10px] font-black uppercase mt-4 tracking-widest">Klik Buka Imbasan</p>
+                                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/80 backdrop-blur-sm z-10">
+                                                <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-md border"><Icon name="qr-code" size={32} /></div>
+                                                <p className="text-black text-[10px] font-black uppercase mt-4 tracking-widest">Sistem Sedia</p>
                                             </div>
                                         )}
-                                        {isScanning && <div className="absolute top-0 left-0 w-full h-1.5 bg-[#E11D48] shadow-[0_0_20px_#E11D48] scan-anim z-10"></div>}
+                                        {isScanning && <div className="absolute top-0 left-0 w-full h-1 bg-[#E11D48] shadow-[0_0_25px_rgba(225,29,72,1)] animate-scan-line z-20"></div>}
                                     </div>
-                                    <button onClick={toggleScanner} className={`mt-6 w-full py-4 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 shadow-lg active:scale-95 transition-all ${isScanning ? 'bg-rose-100 text-rose-600' : 'bg-black text-white'}`}>
-                                        <Icon name={isScanning ? 'stop-circle' : 'camera'} />
-                                        {isScanning ? 'Tutup Kamera' : 'Buka Imbasan'}
-                                    </button>
+                                    <div className="flex w-full max-w-[320px] gap-3 mt-4">
+                                        <button onClick={toggleScanner} className={`flex-1 py-4 rounded-xl font-black text-xs uppercase shadow-lg flex items-center justify-center gap-2 ${isScanning ? 'bg-rose-50 text-rose-600 border' : 'bg-black text-white'}`}>
+                                            <Icon name={isScanning ? 'x-circle' : 'camera'} /> {isScanning ? 'Tutup' : 'Buka'}
+                                        </button>
+                                    </div>
                                 </div>
 
-                                {/* Manual */}
-                                <div className="glass-card p-6 rounded-[2rem] shadow-lg border-l-4 border-l-[#E11D48]">
-                                    <h3 className="text-[10px] font-black uppercase mb-4 text-slate-400 flex items-center gap-2"><Icon name="edit-3" size={14}/> Input Manual</h3>
-                                    <div className="flex gap-2">
-                                        <input type="text" placeholder="NO MATRIK" className="flex-1 p-3 rounded-xl border font-bold text-sm outline-none focus:border-[#E11D48]" value={manualId} onChange={e => setManualId(e.target.value)} />
-                                        <button onClick={() => submitAttendance(manualId)} className="bg-slate-900 text-white px-6 rounded-xl font-black text-[10px] uppercase shadow-md">Rekod</button>
+                                <div className="bg-white/85 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-white/50 relative overflow-hidden">
+                                    <div className="absolute top-0 left-0 w-1 h-full bg-[#E11D48]"></div>
+                                    <h4 className="text-[9px] font-black text-black uppercase tracking-[0.2em] mb-3 flex items-center gap-2"><Icon name="plus-circle" size={14} className="text-[#E11D48]" /> Log Manual</h4>
+                                    <div className="flex flex-col gap-3">
+                                        <input type="text" value={manualId} onChange={e => setManualId(e.target.value.toUpperCase())} placeholder="NO. MATRIK" className="w-full bg-white/70 border border-white rounded-xl px-4 py-3 text-xs font-mono font-bold" />
+                                        <button onClick={() => submitAttendance(manualId)} className="w-full bg-black text-white py-3 rounded-xl font-black text-[10px] uppercase shadow-lg">Hantar</button>
                                     </div>
                                 </div>
                             </div>
                         ) : (
-                            <div className="space-y-4 animate-in fade-in duration-500">
-                                <div className="flex justify-between items-end px-2">
-                                    <div>
-                                        <h2 className="font-extrabold text-2xl text-slate-900">Senarai Hadir</h2>
-                                        <p className="text-[10px] font-bold text-[#E11D48] uppercase">Total: {attendance.length} Pelajar</p>
+                            <div className="space-y-3">
+                                <div className="flex justify-between items-end px-1">
+                                    <div className="flex-1">
+                                        <h2 className="text-xl font-black text-black tracking-tight leading-none uppercase">Log Kehadiran</h2>
+                                        <p className="text-[10px] text-slate-700 font-bold uppercase mt-1">Jumlah: <span className="bg-[#E11D48] text-white px-2 py-0.5 rounded-full ml-1 font-black">{attendance.length}</span></p>
                                     </div>
-                                    <button className="p-3 bg-white rounded-xl shadow-sm border text-slate-600 active:bg-slate-50"><Icon name="download" /></button>
+                                    <button onClick={downloadCSV} className="flex items-center gap-1.5 text-black text-[9px] font-black uppercase bg-white/90 border px-4 py-2 rounded-lg shadow-sm"><Icon name="clipboard-check" size={14}/> CSV</button>
                                 </div>
-                                <div className="space-y-3">
-                                    {attendance.map((a, i) => (
-                                        <div key={a.id} className="glass-card p-4 rounded-2xl flex items-center gap-4 shadow-sm relative overflow-hidden">
-                                            <div className="w-10 h-10 bg-black text-white font-black rounded-full flex items-center justify-center text-xs shrink-0">{i+1}</div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-extrabold text-slate-900 uppercase truncate">{a.studentName}</p>
-                                                <p className="text-[10px] font-bold text-slate-400 font-mono">{a.matrixId} • {new Date(a.timestamp?.seconds * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</p>
+                                <div className="space-y-2">
+                                    {attendance.map((record, idx) => (
+                                        <div key={record.id} className="bg-white/85 backdrop-blur-md rounded-2xl border border-white/50 shadow-md flex justify-between items-center group relative overflow-hidden transition-all active:scale-95">
+                                            <div className="absolute top-0 left-0 w-1.5 h-full bg-[#E11D48]"></div>
+                                            <div className="flex items-center gap-3 p-4 ml-1.5 flex-1 min-w-0">
+                                                <span className="text-[10px] font-black text-white bg-black w-7 h-7 flex items-center justify-center rounded-full shrink-0 shadow-sm">{idx + 1}</span>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="font-black text-black font-mono text-sm uppercase truncate">{record.matrixId}</p>
+                                                    <p className="text-[10px] font-bold uppercase truncate text-slate-600 mt-0.5">{record.studentName}</p>
+                                                </div>
                                             </div>
-                                            <button onClick={() => db.collection('kehadiran_kktmbp').doc(a.id).delete()} className="text-slate-300 hover:text-rose-500 transition-colors">
-                                                <Icon name="trash-2" size={18}/>
-                                            </button>
+                                            <button onClick={() => db.collection('attendance').doc(record.id).delete()} className="text-slate-300 hover:text-rose-600 p-4"><Icon name="trash-2" size={16} /></button>
                                         </div>
                                     ))}
-                                    {attendance.length === 0 && (
-                                        <div className="text-center py-20 opacity-20">
-                                            <Icon name="users" size={48} className="mx-auto" />
-                                            <p className="text-xs font-black uppercase mt-4">Tiada Rekod Lagi</p>
-                                        </div>
-                                    )}
                                 </div>
                             </div>
                         )}
                     </main>
 
-                    {/* Bottom Nav */}
-                    <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[80%] glass-card p-2 rounded-full shadow-2xl flex justify-around border border-white/50 z-[60]">
-                        <button onClick={() => setView('scan')} className={`flex-1 flex justify-center py-3 rounded-full transition-all ${view === 'scan' ? 'bg-[#E11D48] text-white shadow-lg' : 'text-slate-400'}`}>
-                            <Icon name="maximize" size={24} />
-                        </button>
-                        <button onClick={() => setView('list')} className={`flex-1 flex justify-center py-3 rounded-full transition-all relative ${view === 'list' ? 'bg-[#E11D48] text-white shadow-lg' : 'text-slate-400'}`}>
-                            <Icon name="list" size={24} />
-                            {attendance.length > 0 && <span className="absolute top-2 right-4 bg-black text-white text-[8px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white font-black">{attendance.length}</span>}
-                        </button>
+                    {/* NAVIGASI BAWAH */}
+                    <nav className="fixed bottom-0 left-0 right-0 bg-white/85 backdrop-blur-xl border-t border-white/40 py-3 px-4 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-50 rounded-t-[2rem]">
+                        <div className="max-w-md mx-auto flex justify-around items-center px-4">
+                            <button onClick={() => setView('scan')} className={`flex flex-col items-center gap-1 transition-all ${view === 'scan' ? 'text-[#E11D48] scale-110' : 'text-slate-400'}`}>
+                                <Icon name="maximize-2" size={24} />
+                                <span className="text-[8px] font-black uppercase tracking-widest">Imbas</span>
+                            </button>
+                            <button onClick={() => setView('list')} className={`flex flex-col items-center gap-1 transition-all relative ${view === 'list' ? 'text-[#E11D48] scale-110' : 'text-slate-400'}`}>
+                                <Icon name="list" size={24} />
+                                <span className="text-[8px] font-black uppercase tracking-widest">Senarai</span>
+                                {attendance.length > 0 && <span className="absolute -top-1 -right-1 bg-[#E11D48] text-white text-[8px] w-4 h-4 flex items-center justify-center rounded-full font-black border border-white shadow-sm">{attendance.length}</span>}
+                            </button>
+                        </div>
                     </nav>
                 </div>
             );
