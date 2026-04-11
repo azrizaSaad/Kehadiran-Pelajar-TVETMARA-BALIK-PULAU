@@ -1,0 +1,364 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2685.4">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="ms"&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;Sistem Kehadiran KKTM BP&lt;/title&gt;</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Meta Tags untuk Thumbnail WhatsApp yang Cantik --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta property="og:title" content="Sistem Kehadiran KKTM Balik Pulau"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta property="og:description" content="Aplikasi Pintar Imbasan Kad Matrik Pelajar untuk Pensyarah. Cepat &amp; Mudah."&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta property="og:image" content="https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta property="og:url" content="https://tvetmara-bp.github.io/"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta property="og:type" content="website"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="theme-color" content="#E11D48"&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Load Libraries dari CDN --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/react@18/umd/react.production.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/@babel/standalone/babel.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/lucide@latest"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/html5-qrcode"&gt;&lt;/script&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Firebase SDK --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="module"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";</p>
+<p class="p1"><span class="Apple-converted-space">      </span>import { getFirestore, collection, addDoc, onSnapshot, query, deleteDoc, doc, serverTimestamp, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";</p>
+<p class="p1"><span class="Apple-converted-space">      </span>import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>window.FirebaseSDK = { initializeApp, getFirestore, collection, addDoc, onSnapshot, query, deleteDoc, doc, serverTimestamp, setDoc, getDoc, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged };</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@keyframes scan-line { 0% { top: 0; } 100% { top: 100%; } }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.animate-scan-line { animation: scan-line 2.5s ease-in-out infinite; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>body { font-family: sans-serif; -webkit-tap-highlight-color: transparent; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.hide-scrollbar::-webkit-scrollbar { display: none; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body class="bg-slate-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="root"&gt;&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="text/babel"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const { useState, useEffect, useRef } = React;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const LALAI_GAMBAR_LATAR = "https://i.postimg.cc/fLcjXFwZ/Gemini-Generated-Image-77uy7w77uy7w77uy.png";</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const LALAI_LOGO = "https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png";</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Konfigurasi Firebase anda</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const firebaseConfig = JSON.parse(__firebase_config);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const appId = typeof __app_id !== 'undefined' ? __app_id : 'tvetmara-bp-attendance-v3';</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function App() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [user, setUser] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [db, setDb] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [auth, setAuth] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [attendance, setAttendance] = useState([]);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [view, setView] = useState('scan');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [showConfig, setShowConfig] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [showHelp, setShowHelp] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [isScanning, setIsScanning] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [status, setStatus] = useState({ type: '', msg: '', details: '' });</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [isManualSession, setIsManualSession] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [manualId, setManualId] = useState('');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [manualName, setManualName] = useState('');</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const html5QrCode = useRef(null);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const fileInputRef = useRef(null);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const lecturerNames = ["Mohd Saiful Hazam bin Majid", "Mohd Yusri Bin Mohd Yunus", "Helmi Bin Ahya Ilmudin", "Md Nor Irwan Shah Bin Md Ab Rahim", "Muhamad Fauzi Bin Anuar", "Mohamad Hasruzairin Bin Mohd Hashim", "Asehara Binti Meor Ahmad", "Mohd Azlim Bin Matt Shariff", "Dr Sh Zainaf Binti Wan Abu Seman", "Asmawiafandy Bin Abu Seman", "Muhammad Baidhawi Bin Salehhudin", "Ahmad Dzia'uddin Mohamed", "Mohd Shamsulizan Mustapa", "Shamsul Bahar Bin Yunus", "Ilyas Tufail Bin Basharudin", "Mohamad Rozaimi Bin Ishak", "Mohamad Asmadi Bin Ahmad", "Dr. Azri Bin Azman", "Mohamad Nazmi Bin Ahmad Fuad", "Mohamad Hasif Bin Mohamad Fuzi", "Ezham Haznal Bin Zahariman", "Ts. Dr. Huzaimi Bin A. Hamid", "Shahrizal Bin Abd Halim", "Nuryusliha Binti Hamzah", "Ts. Mohd Rushdan Bin Hamat @ Hamad", "Mohd Aidil Johari Bin Abdul Hamid", "Ts. Afandi Bin Eberahim", "Wan Muhamad Fazwan Bin Mat Soti", "Tengku Akramin Bin Tengku Mansor", "Muhamad Jamil Bin Mashdar", "Kamal Effendy Bin Idrais", "Mohd Ridhwan Bin Ramli", "Balkhis Binti Awang@Junid", "Hadi Bin Ab Hamid", "Ismail Fitri Bin Ibrahim", "Adli Aiman Bin Muhamed", "Shamsul Azwan Bin Halim", "Syahrul Nizam Bin Kamar Zaman", "Mohd Rafizzudin Bin Mahmod", "Muhammad Fakhrin Bin Shamsudin", "Dr. Norhafiza Binti Mohamed", "Ilyas Bin Idris", "Dr. Muhamad Zaki Bin Yusup", "Alimi Bin Abd Ghafar", "Emi Marlina Bt. Mohd Nain", "Zariwani Bt. Zakaria", "Muhammad Baitul B. Osman", "Nazimah Bt. Che Aziz", "Che Fairos Bt. Ab Aziz", "Rosmaliza Binti Hassim", "Mohamad Ilyas B. Abdul Majid", "Nurrehan Bt. Osman", "Dr. Khairol Asrof B. Hassan", "Khairulkifli B. Darus", "Ashida Irdiawati B. Abd Nasir", "Normazuin Bt. Mohd Noor", "Aisyah Bt. Hamzah", "Azriza Bt. Saad"];</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const classList = ["DAN 1A", "DAN 2A", "DAN 2B", "DAN 3A", "DGG 4A", "DGG 4B", "DPN 1A", "DPN 2A", "DPN 2B", "DPN 3A", "DMK 1A", "DMK 2A", "DMK 2B", "DMK 2C", "DMK 3A", "DMK 3B", "DPT 2A", "DPT 2B", "DPT 3A", "DGN 4A", "DGN 4B", "DGN 5A", "DRP 1A", "DRP 2A", "DRP 2B", "DRP 3A"];</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const programList = ["DIPLOMA TEKNOLOGI KEJURUTERAAN MEKATRONIK", "DIPLOMA TEKNOLOGI KEJURUTERAAN PEMBUATAN", "DIPLOMA TEKNOLOGI KEJURUTERAAN PEMBUATAN(ACUAN TEKAN)", "DIPLOMA TEKNOLOGI KEJURUTERAAN PEMBUATAN(ACUAN SUNTIKAN PLASTIK)", "DIPLOMA TEKNOLOGI KEJURUTERAAN PEMBUATAN(REKABENTUK PRODUK)", "LAIN-LAIN"];</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [lecturerInfo, setLecturerInfo] = useState({</p>
+<p class="p1"><span class="Apple-converted-space">                </span>name: '', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&amp;fit=crop&amp;w=800&amp;q=80',</p>
+<p class="p1"><span class="Apple-converted-space">                </span>date: '', time: '', endTime: '', session: '', kelas: '', program: '', studentDB: ''</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Initialize Firebase</p>
+<p class="p1"><span class="Apple-converted-space">            </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const checkSDK = setInterval(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (window.FirebaseSDK) {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>clearInterval(checkSDK);</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>const { initializeApp, getFirestore, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } = window.FirebaseSDK;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>const app = initializeApp(firebaseConfig);</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>const firestore = getFirestore(app);</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>const authentication = getAuth(app);</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>setDb(firestore);</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>setAuth(authentication);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                        </span>const initAuth = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>if (typeof __initial_auth_token !== 'undefined' &amp;&amp; __initial_auth_token) {</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>await signInWithCustomToken(authentication, __initial_auth_token);</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>await signInAnonymously(authentication);</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>} catch (e) { console.error(e); }</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>};</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>initAuth();</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>onAuthStateChanged(authentication, setUser);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}, 100);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}, []);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Fetch Data</p>
+<p class="p1"><span class="Apple-converted-space">            </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (!user || !db) return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const { collection, onSnapshot, query } = window.FirebaseSDK;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const q = collection(db, 'artifacts', appId, 'public', 'data', 'attendance');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const unsubscribe = onSnapshot(q, (snapshot) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>const docs = snapshot.docs.map(doc =&gt; ({ id: doc.id, ...doc.data() }));</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>const sessionData = docs.filter(doc =&gt;<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                        </span>String(doc.lecturer) === String(lecturerInfo.name) &amp;&amp;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>String(doc.kelas) === String(lecturerInfo.kelas) &amp;&amp;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>String(doc.sessionDate) === String(lecturerInfo.date)</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setAttendance(sessionData.sort((a, b) =&gt; (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)));</p>
+<p class="p1"><span class="Apple-converted-space">                </span>});</p>
+<p class="p1"><span class="Apple-converted-space">                </span>return () =&gt; unsubscribe();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}, [user, db, lecturerInfo.name, lecturerInfo.kelas, lecturerInfo.date]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>// Save Settings</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const saveSettings = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (!user || !db) return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const { doc, setDoc } = window.FirebaseSDK;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>setStatus({ type: 'info', msg: 'Menyimpan...' });</p>
+<p class="p1"><span class="Apple-converted-space">                </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'config', 'settings'), { lecturerInfo });</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setStatus({ type: 'success', msg: 'TETAPAN INFORMASI DISIMPAN' });</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setShowConfig(false);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>} catch (e) { setStatus({ type: 'error', msg: 'GAGAL MENYIMPAN' }); }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const handleAttendanceSubmit = async (matrixId, sName = '') =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (!user || !db || !matrixId.trim()) return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const { collection, addDoc, serverTimestamp } = window.FirebaseSDK;</p>
+<p class="p2"><span class="Apple-converted-space">                </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (!lecturerInfo.name || !lecturerInfo.kelas || !lecturerInfo.session || !lecturerInfo.date || !lecturerInfo.program) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setStatus({ type: 'error', msg: 'Lengkapkan SEMUA TETAPAN INFORMASI dahulu.' });</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>const id = matrixId.trim().toUpperCase();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (id.length &gt; 25 &amp;&amp; id.includes('J') &amp;&amp; id.includes('S')) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setStatus({ type: 'error', msg: 'KOD TIDAK SAH' });</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (attendance.find(a =&gt; String(a.matrixId) === id)) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setStatus({ type: 'error', msg: 'REKOD SUDAH WUJUD' });</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>let finalName = sName.toUpperCase();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (!finalName &amp;&amp; lecturerInfo.studentDB) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>const lines = lecturerInfo.studentDB.split('\n');</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>for (let line of lines) {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>const parts = line.trim().split(/\s+/);</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>if (parts.length &gt;= 2 &amp;&amp; parts[0].toUpperCase() === id) {</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>finalName = parts.slice(1).join(' ').toUpperCase();</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>break;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'attendance'), {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>matrixId: id, studentName: finalName, lecturer: lecturerInfo.name, kelas: lecturerInfo.kelas,</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>program: lecturerInfo.program, sessionDate: lecturerInfo.date, academicSession: lecturerInfo.session,</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>timestamp: serverTimestamp()</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>});</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setStatus({ type: 'success', msg: finalName || id, details: finalName ? `NO MATRIK: ${id}` : 'IDENTITI TIADA' });</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>setManualId(''); setManualName('');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>} catch (e) { setStatus({ type: 'error', msg: 'Ralat Simpan' }); }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const initScanner = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>setIsScanning(true);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>setTimeout(async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>const element = document.getElementById("reader");</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>if (!element) return;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>html5QrCode.current = new Html5Qrcode("reader");</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>const qrboxSize = Math.floor(Math.min(window.innerWidth, 320) * 0.75);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>await html5QrCode.current.start(</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>{ facingMode: "environment" },</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>{ fps: 20, qrbox: { width: qrboxSize, height: qrboxSize }, aspectRatio: 1.0 },</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>(text) =&gt; handleAttendanceSubmit(text),</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>() =&gt; {}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>);</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>} catch (e) { setIsScanning(false); }</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}, 500);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const stopScanner = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if (html5QrCode.current) {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>await html5QrCode.current.stop();</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>html5QrCode.current = null;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>setIsScanning(false);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="min-h-screen w-full bg-cover bg-center bg-fixed text-slate-900 pb-32" style={{ backgroundImage: `url(${LALAI_GAMBAR_LATAR})` }}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div className="fixed inset-0 bg-slate-900/20 pointer-events-none"&gt;&lt;/div&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                    </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{/* Notification */}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{status.msg &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="fixed top-10 left-1/2 -translate-x-1/2 z-[200] w-[90%] max-w-md animate-bounce"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className={`p-4 rounded-2xl shadow-2xl border-2 flex items-center gap-3 backdrop-blur-xl ${status.type === 'success' ? 'bg-[#E11D48] text-white border-white' : 'bg-white text-rose-600 border-rose-600'}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="flex-1"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p className="font-black uppercase text-sm"&gt;{status.msg}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p className="text-[10px] font-bold opacity-80"&gt;{status.details}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;button onClick={() =&gt; setStatus({msg:''})}&gt;&lt;lucide-icon name="x-circle" size="20"&gt;&lt;/lucide-icon&gt;&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;header className="bg-white/80 backdrop-blur-xl sticky top-0 z-50 border-b p-4 flex justify-between items-center shadow-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;img src={LALAI_LOGO} className="h-8 sm:h-10" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="flex gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;button onClick={() =&gt; setShowHelp(true)} className="p-2 bg-slate-100 rounded-full"&gt;&lt;lucide-icon name="help-circle" size="20"&gt;&lt;/lucide-icon&gt;&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;button onClick={() =&gt; setShowConfig(!showConfig)} className="p-2 bg-slate-100 rounded-full"&gt;&lt;lucide-icon name="settings" size="20"&gt;&lt;/lucide-icon&gt;&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/header&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;main className="max-w-3xl mx-auto p-4 space-y-4 relative"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>{/* Lecturer Card */}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="bg-white/90 backdrop-blur-md p-4 rounded-3xl shadow-xl border-t-4 border-[#E11D48]"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="flex items-center gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;img src={lecturerInfo.photo} className="w-14 h-14 rounded-full object-cover border-2 border-white shadow-md" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="min-w-0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;h3 className="font-black text-slate-800 truncate uppercase"&gt;{lecturerInfo.name || "TETAPAN INFORMASI"}&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex flex-wrap gap-1 mt-1"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span className="text-[9px] font-bold bg-black text-white px-2 py-0.5 rounded-full uppercase"&gt;{lecturerInfo.session || "SESI"}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span className="text-[9px] font-bold bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full uppercase"&gt;{lecturerInfo.kelas || "KELAS"}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                        </span>{/* Settings Overlay */}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>{showConfig &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="bg-white rounded-3xl p-6 shadow-2xl border space-y-4 animate-in fade-in zoom-in duration-300"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;h4 className="font-black text-slate-800 text-center uppercase tracking-widest"&gt;Tetapan Pensyarah&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="grid grid-cols-1 gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;select className="p-3 bg-slate-50 border rounded-xl font-bold text-sm" value={lecturerInfo.name} onChange={e =&gt; setLecturerInfo({...lecturerInfo, name: e.target.value})}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;option value=""&gt;PILIH NAMA PENSYARAH&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>{lecturerNames.map(n =&gt; &lt;option key={n} value={n}&gt;{n}&lt;/option&gt;)}</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;select className="p-3 bg-slate-50 border rounded-xl font-bold text-sm" value={lecturerInfo.program} onChange={e =&gt; setLecturerInfo({...lecturerInfo, program: e.target.value})}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;option value=""&gt;PILIH PROGRAM&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>{programList.map(p =&gt; &lt;option key={p} value={p}&gt;{p}&lt;/option&gt;)}</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;select className="p-3 bg-slate-50 border rounded-xl font-bold text-sm" value={lecturerInfo.kelas} onChange={e =&gt; setLecturerInfo({...lecturerInfo, kelas: e.target.value})}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;option value=""&gt;PILIH KELAS&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>{classList.map(c =&gt; &lt;option key={c} value={c}&gt;{c}&lt;/option&gt;)}</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;input type="date" className="p-3 bg-slate-50 border rounded-xl font-bold text-sm" value={lecturerInfo.date} onChange={e =&gt; setLecturerInfo({...lecturerInfo, date: e.target.value})} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;textarea className="p-3 bg-slate-50 border rounded-xl text-xs font-mono" rows="4" placeholder="TAMPAL DATABASE PELAJAR (ID NAMA)" value={lecturerInfo.studentDB} onChange={e =&gt; setLecturerInfo({...lecturerInfo, studentDB: e.target.value})}&gt;&lt;/textarea&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;button onClick={saveSettings} className="w-full py-4 bg-[#E11D48] text-white rounded-2xl font-black uppercase tracking-widest"&gt;Simpan Tetapan&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                        </span>{view === 'scan' ? (</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="space-y-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="bg-white/90 p-4 rounded-3xl shadow-xl flex flex-col items-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div id="reader" className="w-full max-w-[320px] aspect-square rounded-2xl overflow-hidden bg-slate-200 relative border-4 border-white"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>{!isScanning &amp;&amp; &lt;div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400"&gt;&lt;lucide-icon name="camera" size="48"&gt;&lt;/lucide-icon&gt;&lt;p className="text-[10px] font-black uppercase mt-2"&gt;Kamera Sedia&lt;/p&gt;&lt;/div&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>{isScanning &amp;&amp; &lt;div className="absolute top-0 left-0 w-full h-1 bg-[#E11D48] shadow-[0_0_15px_#E11D48] animate-scan-line z-10"&gt;&lt;/div&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex gap-2 w-full max-w-[320px] mt-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;button onClick={isScanning ? stopScanner : initScanner} className={`flex-1 py-4 rounded-2xl font-black uppercase text-xs shadow-lg ${isScanning ? 'bg-slate-800 text-white' : 'bg-[#E11D48] text-white'}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>{isScanning ? 'Tutup Kamera' : 'Buka Kamera'}</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="bg-white/90 p-4 rounded-3xl shadow-xl border-l-8 border-[#E11D48]"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p className="text-[10px] font-black text-slate-400 uppercase mb-2"&gt;Log Manual&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input type="text" className="flex-1 p-3 bg-slate-50 border rounded-xl text-sm font-bold" placeholder="NO MATRIK" value={manualId} onChange={e =&gt; setManualId(e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;button onClick={() =&gt; handleAttendanceSubmit(manualId)} className="px-6 bg-slate-900 text-white rounded-xl font-black uppercase text-[10px]"&gt;Hantar&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>) : (</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="space-y-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="flex justify-between items-end mb-2 px-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;h2 className="text-xl font-black text-slate-800"&gt;Senarai Hadir ({attendance.length})&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>{attendance.map((rec, i) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div key={rec.id} className="bg-white/90 p-4 rounded-2xl shadow-sm border-l-4 border-[#E11D48] flex justify-between items-center animate-in slide-in-from-right duration-300"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="font-black text-slate-800 text-sm tracking-tight"&gt;{rec.matrixId}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="text-[10px] font-bold text-slate-500 uppercase"&gt;{rec.studentName || "Identiti Tidak Diketahui"}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span className="text-[10px] font-bold text-rose-500 bg-rose-50 px-2 py-1 rounded-lg"&gt;HADIR&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/main&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{/* Navigation */}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;nav className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t p-4 flex justify-around shadow-[0_-10px_20px_rgba(0,0,0,0.05)] rounded-t-3xl z-50"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;button onClick={() =&gt; setView('scan')} className={`flex flex-col items-center gap-1 ${view === 'scan' ? 'text-[#E11D48] scale-110' : 'text-slate-400'}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;lucide-icon name="maximize-2" size="24"&gt;&lt;/lucide-icon&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span className="text-[10px] font-black uppercase tracking-widest"&gt;Imbas&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;button onClick={() =&gt; setView('list')} className={`flex flex-col items-center gap-1 relative ${view === 'list' ? 'text-[#E11D48] scale-110' : 'text-slate-400'}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;lucide-icon name="list" size="24"&gt;&lt;/lucide-icon&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span className="text-[10px] font-black uppercase tracking-widest"&gt;Senarai&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>{attendance.length &gt; 0 &amp;&amp; &lt;span className="absolute -top-1 -right-1 bg-[#E11D48] text-white text-[8px] w-4 h-4 flex items-center justify-center rounded-full font-black border-2 border-white"&gt;{attendance.length}&lt;/span&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/nav&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{/* Help Modal */}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{showHelp &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl p-8 space-y-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;h3 className="text-2xl font-black text-slate-900 text-center uppercase"&gt;Panduan Ringkas&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="space-y-4 text-sm text-slate-600 font-medium"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p&gt;1. Klik ⚙️ untuk isi &lt;b&gt;Nama&lt;/b&gt;, &lt;b&gt;Kelas&lt;/b&gt; &amp; &lt;b&gt;Database Pelajar&lt;/b&gt;.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p&gt;2. Tekan &lt;b&gt;BUKA KAMERA&lt;/b&gt; dan halakan ke kod kad matrik.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p&gt;3. Nama pelajar akan muncul di kotak &lt;b&gt;MERAH&lt;/b&gt; di atas.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p&gt;4. Semak senarai penuh dengan menekan butang &lt;b&gt;SENARAI&lt;/b&gt; di bawah.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;button onClick={() =&gt; setShowHelp(false)} className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest"&gt;Faham&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>const root = ReactDOM.createRoot(document.getElementById('root'));</p>
+<p class="p1"><span class="Apple-converted-space">        </span>root.render(&lt;App /&gt;);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>// Helper to update Lucide icons</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const observer = new MutationObserver(() =&gt; lucide.createIcons());</p>
+<p class="p1"><span class="Apple-converted-space">        </span>observer.observe(document.body, { childList: true, subtree: true });</p>
+<p class="p1"><span class="Apple-converted-space">        </span>window.onload = () =&gt; lucide.createIcons();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
