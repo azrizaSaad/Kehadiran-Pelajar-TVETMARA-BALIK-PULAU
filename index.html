@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistem Kehadiran KKTM BP</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#E11D48">
+    <meta property="og:title" content="Sistem Kehadiran KKTM Balik Pulau">
+    <meta property="og:description" content="Aplikasi Pintar Imbasan Kad Matrik Pelajar untuk Pensyarah KKTM Balik Pulau.">
+    <meta property="og:image" content="https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png">
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        @keyframes scan-line { 
+            0% { top: 0; opacity: 0.2; } 
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0.2; } 
+        }
+        .animate-scan-line { animation: scan-line 2.5s ease-in-out infinite; }
+        
+        #reader { border: none !important; }
+        #reader video { border-radius: 1rem; object-fit: cover; }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- KONFIGURASI ---
+        const LALAI_GAMBAR_LATAR = "https://i.postimg.cc/fLcjXFwZ/Gemini-Generated-Image-77uy7w77uy7w77uy.png";
+        const LALAI_LOGO = "https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png";
+
+        // Komponen Icon Lucide (Wrapper)
+        const Icon = ({ name, className = "w-5 h-5" }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} className={className}></i>;
+        };
+
+        function App() {
+            const [view, setView] = useState('scan');
+            const [isScanning, setIsScanning] = useState(false);
+            const [showConfig, setShowConfig] = useState(false);
+            const [showHelp, setShowHelp] = useState(false);
+            const [attendance, setAttendance] = useState([]);
+            const [status, setStatus] = useState({ type: '', msg: '', details: '' });
+            const [manualId, setManualId] = useState('');
+            
+            const html5QrCode = useRef(null);
+
+            const [lecturerInfo, setLecturerInfo] = useState({
+                name: 'Pilih Nama Pensyarah',
+                kelas: 'Pilih Kelas',
+                session: 'Jan - Jun 2026',
+                date: new Date().toISOString().split('T')[0],
+                time: '08:00',
+                endTime: '10:00',
+                program: '',
+                photo: 'https://ui-avatars.com/api/?name=P&background=E11D48&color=fff'
+            });
+
+            // Senarai Data
+            const lecturerNames = ["Azriza Bt. Saad", "Zariwani Bt. Zakaria", "Mohd Saiful Hazam bin Majid", "Dr. Azri Bin Azman"];
+            const classList = ["DAN 1A", "DGG 4A", "DPN 2A", "DMK 3B", "DRP 2A"];
+
+            useEffect(() => {
+                if (status.msg) {
+                    const timer = setTimeout(() => setStatus({ type: '', msg: '', details: '' }), 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [status]);
+
+            const startScanner = async () => {
+                setIsScanning(true);
+                setTimeout(async () => {
+                    try {
+                        html5QrCode.current = new Html5Qrcode("reader");
+                        await html5QrCode.current.start(
+                            { facingMode: "environment" },
+                            { fps: 10, qrbox: { width: 250, height: 250 } },
+                            (text) => {
+                                handleScanSuccess(text);
+                            },
+                            () => {}
+                        );
+                    } catch (err) {
+                        console.error(err);
+                        setIsScanning(false);
+                    }
+                }, 300);
+            };
+
+            const stopScanner = async () => {
+                if (html5QrCode.current) {
+                    await html5QrCode.current.stop();
+                    html5QrCode.current = null;
+                }
+                setIsScanning(false);
+            };
+
+            const handleScanSuccess = (id) => {
+                const audio = new Audio('https://www.soundjay.com/buttons/sounds/button-09.mp3');
+                audio.play().catch(() => {});
+                submitAttendance(id);
+            };
+
+            const submitAttendance = (id) => {
+                const newRecord = {
+                    id: Date.now(),
+                    matrixId: id.toUpperCase(),
+                    studentName: "PELAJAR " + id.slice(-4),
+                    timestamp: new Date().toLocaleTimeString()
+                };
+
+                // Semak duplicate
+                if (attendance.find(a => a.matrixId === newRecord.matrixId)) {
+                    setStatus({ type: 'error', msg: id, details: 'REKOD SUDAH WUJUD' });
+                    return;
+                }
+
+                setAttendance([newRecord, ...attendance]);
+                setStatus({ type: 'success', msg: 'BERJAYA', details: `ID: ${id}` });
+                setManualId('');
+            };
+
+            return (
+                <div className="min-h-screen pb-32 bg-cover bg-center bg-fixed" style={{backgroundImage: `url(${LALAI_GAMBAR_LATAR})`}}>
+                    <div className="fixed inset-0 bg-slate-900/30 pointer-events-none"></div>
+
+                    {/* NOTIFIKASI */}
+                    {status.msg && (
+                        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] w-[90%] max-w-md">
+                            <div className={`p-4 rounded-2xl shadow-2xl flex items-center gap-4 ${status.type === 'success' ? 'bg-[#E11D48] text-white' : 'bg-white border-2 border-[#E11D48] text-[#E11D48]'}`}>
+                                <Icon name={status.type === 'success' ? 'check-circle' : 'alert-triangle'} />
+                                <div className="flex-1">
+                                    <p className="font-black text-sm uppercase">{status.msg}</p>
+                                    <p className="text-[10px] font-bold opacity-80 uppercase">{status.details}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* HEADER */}
+                    <header className="glass-effect sticky top-0 z-50 px-4 py-3 flex justify-between items-center">
+                        <img src={LALAI_LOGO} className="h-10 object-contain" alt="Logo" />
+                        <div className="flex gap-2">
+                            <button onClick={() => setShowHelp(true)} className="p-2"><Icon name="help-circle" /></button>
+                            <button onClick={() => setShowConfig(!showConfig)} className="p-2"><Icon name="settings" /></button>
+                        </div>
+                    </header>
+
+                    <main className="max-w-xl mx-auto p-4 space-y-6 relative z-10">
+                        
+                        {/* KAD PROFIL */}
+                        <section className="glass-effect rounded-3xl overflow-hidden shadow-xl">
+                            <div className="h-1.5 bg-[#E11D48]"></div>
+                            <div className="p-5 flex items-center gap-4">
+                                <img src={lecturerInfo.photo} className="w-14 h-14 rounded-full border-2 border-white shadow-md object-cover" />
+                                <div>
+                                    <h3 className="font-black text-slate-900 leading-tight uppercase">{lecturerInfo.name}</h3>
+                                    <div className="flex gap-2 mt-2">
+                                        <span className="text-[9px] font-bold bg-black text-white px-2 py-1 rounded-md">{lecturerInfo.kelas}</span>
+                                        <span className="text-[9px] font-bold bg-slate-200 text-slate-700 px-2 py-1 rounded-md">{lecturerInfo.date}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {showConfig && (
+                                <div className="p-5 border-t border-slate-200 bg-white/50 space-y-4">
+                                    <div className="grid grid-cols-1 gap-3">
+                                        <label className="text-[10px] font-bold text-slate-500 uppercase">Nama Pensyarah</label>
+                                        <select className="w-full p-3 rounded-xl border bg-white text-sm font-bold" value={lecturerInfo.name} onChange={e => setLecturerInfo({...lecturerInfo, name: e.target.value})}>
+                                            {lecturerNames.map(n => <option key={n} value={n}>{n}</option>)}
+                                        </select>
+                                        
+                                        <label className="text-[10px] font-bold text-slate-500 uppercase">Kelas</label>
+                                        <select className="w-full p-3 rounded-xl border bg-white text-sm font-bold" value={lecturerInfo.kelas} onChange={e => setLecturerInfo({...lecturerInfo, kelas: e.target.value})}>
+                                            {classList.map(c => <option key={c} value={c}>{c}</option>)}
+                                        </select>
+                                    </div>
+                                    <button onClick={() => setShowConfig(false)} className="w-full bg-black text-white py-3 rounded-xl font-black text-xs uppercase">Simpan Tetapan</button>
+                                </div>
+                            )}
+                        </section>
+
+                        {view === 'scan' ? (
+                            <div className="space-y-6">
+                                {/* SCANNER BOX */}
+                                <div className="glass-effect p-3 rounded-[2rem] shadow-2xl flex flex-col items-center">
+                                    <div className="relative w-full aspect-square max-w-[300px] bg-black rounded-2xl overflow-hidden shadow-inner">
+                                        <div id="reader"></div>
+                                        {!isScanning && (
+                                            <div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-slate-800">
+                                                <Icon name="maximize" className="w-12 h-12 opacity-20 mb-4" />
+                                                <p className="text-[10px] font-black uppercase tracking-widest">Kamera Sedia</p>
+                                            </div>
+                                        )}
+                                        {isScanning && <div className="absolute top-0 left-0 w-full h-1 bg-[#E11D48] shadow-[0_0_15px_#E11D48] animate-scan-line z-10"></div>}
+                                    </div>
+                                    
+                                    <button 
+                                        onClick={isScanning ? stopScanner : startScanner}
+                                        className={`mt-6 w-full max-w-[300px] py-4 rounded-2xl font-black uppercase flex items-center justify-center gap-3 transition-all ${isScanning ? 'bg-rose-100 text-rose-600' : 'bg-black text-white'}`}
+                                    >
+                                        <Icon name={isScanning ? 'x-circle' : 'camera'} />
+                                        {isScanning ? 'Tutup Kamera' : 'Buka Kamera'}
+                                    </button>
+                                </div>
+
+                                {/* MANUAL LOG */}
+                                <div className="glass-effect p-6 rounded-3xl shadow-xl relative overflow-hidden">
+                                    <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#E11D48]"></div>
+                                    <h4 className="text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2"><Icon name="plus-circle" className="w-4 h-4 text-[#E11D48]" /> Log Manual</h4>
+                                    <div className="flex gap-2">
+                                        <input 
+                                            type="text" 
+                                            placeholder="NO. MATRIK" 
+                                            value={manualId}
+                                            onChange={e => setManualId(e.target.value)}
+                                            className="flex-1 p-3 rounded-xl border font-mono text-sm font-bold outline-none focus:border-[#E11D48]" 
+                                        />
+                                        <button onClick={() => submitAttendance(manualId)} className="bg-black text-white px-6 rounded-xl font-black text-[10px] uppercase">Hantar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            /* SENARAI KEHADIRAN */
+                            <div className="space-y-4">
+                                <div className="flex justify-between items-center">
+                                    <h2 className="font-black text-xl text-slate-900 uppercase">Log Kehadiran ({attendance.length})</h2>
+                                    <button className="bg-white px-4 py-2 rounded-lg border text-[10px] font-black uppercase">Muat Turun CSV</button>
+                                </div>
+                                
+                                <div className="space-y-2">
+                                    {attendance.map((a, i) => (
+                                        <div key={a.id} className="glass-effect p-4 rounded-2xl flex justify-between items-center shadow-sm">
+                                            <div className="flex items-center gap-3">
+                                                <span className="w-8 h-8 bg-black text-white text-[10px] font-black rounded-full flex items-center justify-center">{i+1}</span>
+                                                <div>
+                                                    <p className="font-black text-sm font-mono">{a.matrixId}</p>
+                                                    <p className="text-[10px] font-bold text-slate-500 uppercase">{a.timestamp}</p>
+                                                </div>
+                                            </div>
+                                            <button onClick={() => setAttendance(attendance.filter(item => item.id !== a.id))} className="text-slate-300 hover:text-rose-500">
+                                                <Icon name="trash-2" className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                    {attendance.length === 0 && <p className="text-center py-10 text-slate-400 font-bold uppercase text-xs">Tiada Rekod</p>}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* NAVIGASI BAWAH */}
+                    <nav className="fixed bottom-0 left-0 right-0 glass-effect p-4 border-t rounded-t-[2.5rem] shadow-2xl z-[60]">
+                        <div className="max-w-md mx-auto flex justify-around">
+                            <button onClick={() => setView('scan')} className={`flex flex-col items-center gap-1 ${view === 'scan' ? 'text-[#E11D48]' : 'text-slate-400'}`}>
+                                <Icon name="maximize" />
+                                <span className="text-[8px] font-black uppercase tracking-widest">Imbas</span>
+                            </button>
+                            <button onClick={() => setView('list')} className={`flex flex-col items-center gap-1 relative ${view === 'list' ? 'text-[#E11D48]' : 'text-slate-400'}`}>
+                                <Icon name="list" />
+                                <span className="text-[8px] font-black uppercase tracking-widest">Senarai</span>
+                                {attendance.length > 0 && <span className="absolute -top-1 -right-1 bg-[#E11D48] text-white text-[8px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">{attendance.length}</span>}
+                            </button>
+                        </div>
+                    </nav>
+
+                    {/* MODAL HELP */}
+                    {showHelp && (
+                        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowHelp(false)}></div>
+                            <div className="bg-white w-full max-w-sm rounded-[2rem] p-6 relative shadow-2xl overflow-y-auto max-h-[80vh]">
+                                <h3 className="font-black text-xl mb-4 text-[#E11D48]">Cara Guna</h3>
+                                <div className="space-y-4 text-xs font-bold text-slate-600 leading-relaxed">
+                                    <p>1. Tekan butang <b>BUKA KAMERA</b>.</p>
+                                    <p>2. Halakan pada kod di kad matrik pelajar.</p>
+                                    <p>3. Pastikan tetapan <b>NAMA & KELAS</b> diisi terlebih dahulu.</p>
+                                </div>
+                                <button onClick={() => setShowHelp(false)} className="mt-8 w-full bg-black text-white py-4 rounded-2xl font-black uppercase">Faham</button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
