@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistem Kehadiran KKTM BP</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        /* Gambar Latar Belakang Sama Macam Asal */
+        .app-bg {
+            background-image: url('https://i.postimg.cc/fLcjXFwZ/Gemini-Generated-Image-77uy7w77uy7w77uy.png');
+            background-attachment: fixed;
+            background-position: center;
+            background-size: cover;
+            min-height: 100vh;
+        }
+
+        @keyframes scan-line { 
+            0% { top: 0; opacity: 0; } 
+            50% { opacity: 1; }
+            100% { top: 100%; opacity: 0; } 
+        }
+        .animate-scan-line { animation: scan-line 2.5s ease-in-out infinite; }
+        
+        #reader video { border-radius: 1.5rem; object-fit: cover; }
+        #reader { border: none !important; }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // === MASUKKAN FIREBASE CONFIG ANDA DI SINI ===
+        const firebaseConfig = {
+            apiKey: "AIzaSyBx04XKxOlpFw7mZ87OAyKfwS9KHUet74k",
+  authDomain: "kehadiran-tvetmara-balik-pulau.firebaseapp.com",
+  projectId: "kehadiran-tvetmara-balik-pulau",
+  storageBucket: "kehadiran-tvetmara-balik-pulau.firebasestorage.app",
+  messagingSenderId: "169063609343",
+  appId: "1:169063609343:web:67871641736c6c734f6dca",
+  measurementId: "G-TLZHR85K0G"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Helper untuk memaparkan Ikon Lucide
+        const LucideIcon = ({ name, size = 20, className = "" }) => {
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [name]);
+            return <i data-lucide={name} style={{width: size, height: size}} className={className}></i>;
+        };
+
+        function App() {
+            const [view, setView] = useState('scan');
+            const [isScanning, setIsScanning] = useState(false);
+            const [showConfig, setShowConfig] = useState(false);
+            const [attendance, setAttendance] = useState([]);
+            const [status, setStatus] = useState({ type: '', msg: '', details: '' });
+            const [manualId, setManualId] = useState('');
+            const html5QrCode = useRef(null);
+
+            const [lecturerInfo, setLecturerInfo] = useState({
+                name: 'SILA TETAPKAN NAMA',
+                photo: 'https://ui-avatars.com/api/?name=P&background=000&color=fff',
+                date: new Date().toISOString().split('T')[0],
+                kelas: 'DAN 1A',
+                program: 'DIPLOMA TEKNOLOGI KEJURUTERAAN MEKATRONIK',
+                session: 'Jan - Jun 2026',
+                studentDB: ''
+            });
+
+            // Load tetapan lama & Sync Firestore
+            useEffect(() => {
+                auth.signInAnonymously();
+                const saved = localStorage.getItem('kktmbp_settings');
+                if (saved) setLecturerInfo(JSON.parse(saved));
+            }, []);
+
+            useEffect(() => {
+                const unsubscribe = db.collection('kehadiran_v3')
+                    .where('lecturer', '==', lecturerInfo.name)
+                    .where('kelas', '==', lecturerInfo.kelas)
+                    .orderBy('timestamp', 'desc')
+                    .onSnapshot(snap => {
+                        const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        setAttendance(data);
+                    });
+                return () => unsubscribe();
+            }, [lecturerInfo.name, lecturerInfo.kelas]);
+
+            const submitAttendance = async (id) => {
+                const matrixId = id.trim().toUpperCase();
+                if (!matrixId || attendance.find(a => a.matrixId === matrixId)) {
+                    if (matrixId) setStatus({ type: 'error', msg: matrixId, details: 'SUDAH DIREKOD' });
+                    return;
+                }
+
+                let studentName = "IDENTITI TIDAK DIKENALI";
+                if (lecturerInfo.studentDB) {
+                    const lines = lecturerInfo.studentDB.split('\n');
+                    for (let line of lines) {
+                        const parts = line.trim().split(/\s+/);
+                        if (parts[0] === matrixId) {
+                            studentName = parts.slice(1).join(' ').toUpperCase();
+                            break;
+                        }
+                    }
+                }
+
+                try {
+                    await db.collection('kehadiran_v3').add({
+                        matrixId,
+                        studentName,
+                        lecturer: lecturerInfo.name,
+                        kelas: lecturerInfo.kelas,
+                        program: lecturerInfo.program,
+                        sessionDate: lecturerInfo.date,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    setStatus({ type: 'success', msg: studentName, details: `MATRIK: ${matrixId}` });
+                    setManualId('');
+                    new Audio('https://www.soundjay.com/buttons/sounds/button-09.mp3').play().catch(()=>{});
+                } catch (e) { setStatus({ type: 'error', msg: 'DATABASE ERROR' }); }
+            };
+
+            const toggleCamera = async () => {
+                if (isScanning) {
+                    await html5QrCode.current.stop();
+                    html5QrCode.current = null;
+                    setIsScanning(false);
+                } else {
+                    setIsScanning(true);
+                    setTimeout(async () => {
+                        html5QrCode.current = new Html5Qrcode("reader");
+                        await html5QrCode.current.start(
+                            { facingMode: "environment" },
+                            { fps: 20, qrbox: 250 },
+                            (text) => submitAttendance(text)
+                        );
+                    }, 300);
+                }
+            };
+
+            return (
+                <div className="app-bg relative">
+                    <div className="fixed inset-0 bg-slate-900/20 pointer-events-none"></div>
+
+                    {/* NOTIFIKASI TERAPUNG */}
+                    {status.msg && (
+                        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] w-[90%] max-w-md animate-in slide-in-from-top duration-300">
+                            <div className={`p-5 rounded-2xl shadow-2xl border-2 flex items-center gap-4 glass ${status.type === 'success' ? 'bg-[#E11D48] text-white border-white' : 'bg-white text-[#E11D48] border-[#E11D48]'}`}>
+                                <LucideIcon name={status.type === 'success' ? 'check-circle-2' : 'alert-triangle'} size={28} />
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-black uppercase truncate">{status.msg}</p>
+                                    <p className="text-[10px] font-bold opacity-80 uppercase">{status.details}</p>
+                                </div>
+                                <button onClick={() => setStatus({msg:''})}><LucideIcon name="x-circle" /></button>
+                            </div>
+                        </div>
+                    )}
+
+                    <header className="glass sticky top-0 z-50 p-4 border-b border-white/40 flex justify-between items-center">
+                        <img src="https://i.postimg.cc/Y0y4mfLJ/TVETMARA-Campus-Logo-Balik-Pulau-Print-FA.png" className="h-10" />
+                        <button onClick={() => setShowConfig(!showConfig)} className="p-2"><LucideIcon name="settings" /></button>
+                    </header>
+
+                    <main className="max-w-xl mx-auto p-4 space-y-6 relative z-10">
+                        {/* KAD PROFIL MERAH */}
+                        <section className="glass rounded-3xl overflow-hidden shadow-2xl relative">
+                            <div className="h-1.5 w-full bg-[#E11D48]"></div>
+                            <div className="p-5 flex items-center gap-4">
+                                <img src={lecturerInfo.photo} className="w-16 h-16 rounded-full border-4 border-white shadow-lg object-cover" />
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="font-black text-slate-900 text-lg uppercase truncate">{lecturerInfo.name}</h3>
+                                    <div className="flex gap-2 mt-2">
+                                        <span className="text-[9px] font-bold bg-black text-white px-2 py-1 rounded-md">{lecturerInfo.kelas}</span>
+                                        <span className="text-[9px] font-bold bg-white text-black px-2 py-1 rounded-md border border-black/20">{lecturerInfo.date}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {showConfig && (
+                                <div className="p-5 border-t bg-white/50 space-y-4">
+                                    <input type="text" placeholder="Nama Pensyarah" className="w-full p-3 rounded-xl border font-bold text-sm" value={lecturerInfo.name} onChange={e => setLecturerInfo({...lecturerInfo, name: e.target.value})} />
+                                    <textarea placeholder="Paste Database Pelajar (ID NAMA)" className="w-full h-32 p-3 rounded-xl border text-[10px] font-mono" value={lecturerInfo.studentDB} onChange={e => setLecturerInfo({...lecturerInfo, studentDB: e.target.value})} />
+                                    <button onClick={() => {localStorage.setItem('kktmbp_settings', JSON.stringify(lecturerInfo)); setShowConfig(false)}} className="w-full bg-black text-white py-4 rounded-xl font-black uppercase text-xs">Simpan Tetapan</button>
+                                </div>
+                            )}
+                        </section>
+
+                        {view === 'scan' ? (
+                            <div className="space-y-6">
+                                {/* KOTAK SCANNER */}
+                                <div className="glass p-3 rounded-[2.5rem] shadow-2xl flex flex-col items-center">
+                                    <div className="relative w-full aspect-square bg-slate-900 rounded-[2rem] overflow-hidden border-4 border-white shadow-inner">
+                                        <div id="reader" className="w-full h-full"></div>
+                                        {!isScanning && (
+                                            <div className="absolute inset-0 flex flex-col items-center justify-center text-white/20">
+                                                <LucideIcon name="qr-code" size={80} />
+                                                <p className="text-[10px] font-black uppercase mt-4">Kamera Sedia</p>
+                                            </div>
+                                        )}
+                                        {isScanning && <div className="absolute top-0 left-0 w-full h-1.5 bg-[#E11D48] shadow-[0_0_20px_#E11D48] animate-scan-line z-10"></div>}
+                                    </div>
+                                    <button onClick={toggleCamera} className={`mt-6 w-full py-4 rounded-2xl font-black uppercase flex items-center justify-center gap-3 shadow-lg ${isScanning ? 'bg-rose-100 text-rose-600' : 'bg-black text-white'}`}>
+                                        <LucideIcon name={isScanning ? 'stop-circle' : 'camera'} />
+                                        {isScanning ? 'Tutup Kamera' : 'Buka Imbasan'}
+                                    </button>
+                                </div>
+
+                                <div className="glass p-6 rounded-[2rem] shadow-lg border-l-4 border-[#E11D48]">
+                                    <h3 className="text-[10px] font-black uppercase mb-4 opacity-40">Input Manual</h3>
+                                    <div className="flex gap-2">
+                                        <input type="text" placeholder="NO MATRIK" className="flex-1 p-3 rounded-xl border font-bold text-sm" value={manualId} onChange={e => setManualId(e.target.value)} />
+                                        <button onClick={() => submitAttendance(manualId)} className="bg-slate-900 text-white px-6 rounded-xl font-black text-[10px] uppercase">Hantar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            /* SENARAI KEHADIRAN */
+                            <div className="space-y-4 animate-in fade-in duration-500">
+                                <div className="flex justify-between items-end px-2">
+                                    <h2 className="font-black text-2xl uppercase">Senarai Hadir</h2>
+                                    <span className="bg-[#E11D48] text-white px-3 py-1 rounded-full text-[10px] font-black">{attendance.length} PELAJAR</span>
+                                </div>
+                                <div className="space-y-3">
+                                    {attendance.map((a, i) => (
+                                        <div key={a.id} className="glass p-4 rounded-2xl flex items-center gap-4 shadow-sm">
+                                            <span className="w-10 h-10 bg-black text-white rounded-full flex items-center justify-center font-black text-xs">{i+1}</span>
+                                            <div className="flex-1">
+                                                <p className="font-black text-slate-900 uppercase text-sm">{a.studentName}</p>
+                                                <p className="text-[10px] font-bold text-slate-400 font-mono tracking-tighter">{a.matrixId}</p>
+                                            </div>
+                                            <button onClick={() => db.collection('kehadiran_v3').doc(a.id).delete()} className="text-slate-300 hover:text-rose-500 transition-colors"><LucideIcon name="trash-2" size={18} /></button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* MENU BAWAH MELENGKUNG */}
+                    <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[80%] glass p-2 rounded-full shadow-2xl flex justify-around border border-white/50 z-50">
+                        <button onClick={() => setView('scan')} className={`p-4 rounded-full transition-all ${view === 'scan' ? 'bg-[#E11D48] text-white shadow-lg' : 'text-slate-400'}`}>
+                            <LucideIcon name="maximize" size={24} />
+                        </button>
+                        <button onClick={() => setView('list')} className={`p-4 rounded-full transition-all relative ${view === 'list' ? 'bg-[#E11D48] text-white shadow-lg' : 'text-slate-400'}`}>
+                            <LucideIcon name="list" size={24} />
+                            {attendance.length > 0 && <span className="absolute top-2 right-2 bg-black text-white text-[8px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{attendance.length}</span>}
+                        </button>
+                    </nav>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
